@@ -1,0 +1,51 @@
+-- Guild Settings Tablosu
+CREATE TABLE IF NOT EXISTS guild_settings (
+  guild_id text PRIMARY KEY,
+  log_channel_id text,
+  admin_role_id text,
+  created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now()
+);
+
+-- Giveaways Tablosu
+CREATE TABLE IF NOT EXISTS giveaways (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  guild_id text NOT NULL,
+  channel_id text NOT NULL,
+  message_id text,
+  prize text NOT NULL,
+  winner_count integer NOT NULL DEFAULT 1,
+  end_time timestamptz NOT NULL,
+  status text NOT NULL DEFAULT 'aktif',
+  role_requirement text,
+  invite_requirement integer,
+  created_by text NOT NULL,
+  created_at timestamptz DEFAULT now(),
+  ended_at timestamptz,
+  CONSTRAINT valid_status CHECK (status IN ('aktif', 'bitti', 'iptal'))
+);
+
+-- Participants Tablosu
+CREATE TABLE IF NOT EXISTS giveaway_participants (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  giveaway_id uuid NOT NULL REFERENCES giveaways(id) ON DELETE CASCADE,
+  user_id text NOT NULL,
+  joined_at timestamptz DEFAULT now(),
+  UNIQUE(giveaway_id, user_id)
+);
+
+-- Winners Tablosu
+CREATE TABLE IF NOT EXISTS giveaway_winners (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  giveaway_id uuid NOT NULL REFERENCES giveaways(id) ON DELETE CASCADE,
+  user_id text NOT NULL,
+  dm_sent boolean DEFAULT false,
+  selected_at timestamptz DEFAULT now()
+);
+
+-- İndeksler
+CREATE INDEX IF NOT EXISTS idx_giveaways_guild_id ON giveaways(guild_id);
+CREATE INDEX IF NOT EXISTS idx_giveaways_status ON giveaways(status);
+CREATE INDEX IF NOT EXISTS idx_giveaways_end_time ON giveaways(end_time);
+CREATE INDEX IF NOT EXISTS idx_participants_giveaway ON giveaway_participants(giveaway_id);
+CREATE INDEX IF NOT EXISTS idx_winners_giveaway ON giveaway_winners(giveaway_id);
